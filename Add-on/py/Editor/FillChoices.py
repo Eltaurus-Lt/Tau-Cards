@@ -113,6 +113,7 @@ def Exec(notes, options):
         if append and note[choices_field]:
             choices_filtered.update([choice.strip() for choice in note[choices_field].split("|")])
 
+        # todo: upd from import.py
         note[choices_field] = " | ".join([choice for choice in choices_filtered if choice])
         mw.col.update_note(note)
         counter += 1

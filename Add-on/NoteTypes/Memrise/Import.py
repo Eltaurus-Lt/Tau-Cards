@@ -30,6 +30,7 @@ from ...py.Backend import Thumbnails
 from ...py.utils import files
 from .Dialogs.Import import MemriseImportSettings
 from . import Create
+from ...py.Editor import FillChoices
 
 from aqt.utils import tooltip
 from ...py.utils import console
@@ -38,19 +39,20 @@ from ...py.utils import console
 # # # !merge notes (learnable id == in different directions??)
 # # # !revlog
 
+
+# advanced options
 # # reverse Q
-# # choices
-# # # fill
-# # # convert img and audio 
+# # format img and audio choices
 # # option to not import/hide on the back Learnable ID
 
-# # # !progress bar
 
+# !progress bar
 
 # heuristics
+# # todos
 # # autofill onscreen keyboard
 # # autoname NTs
-# # todos
+# # # concat ALL course names
 # # # # preexisting NTs
 
 # # test
@@ -566,8 +568,25 @@ def Import(*args):
 
         model_fields = mw.col.models.field_names(model)
 
+
+        # gather choices
+        # choice_dicts = { Field: { ...choices (str) } ]
+        choice_dicts = {} # created beforehand in order to create the notes completely filled and preserve the natural order of associated cards
+        # todo: if import_options["choices"].lower().contains("fill")
+        for field in model_fields:
+            if Create.choicify(field) not in model_fields:
+                continue
+            choice_set = set()
+            for note_data in notes:
+                choice = note_data["Fields"].get(field, "")
+                choice = FillChoices._remove_alts(choice).strip()
+                if choice:
+                    choice_set.add(choice)
+            choice_dicts[field] = choice_set
+
+
         for note_data in notes:
-            # create note
+            # create notes
             note = mw.col.new_note(model)
 
             # base fields
@@ -575,26 +594,38 @@ def Import(*args):
                 if field in model_fields:
                     note[field] = contents
             # choice fields
-            for field, choices in note_data["Choices"].items():
-                field_name = Create.choicify(field)
-                if field_name in model_fields:
-                    note[field_name] = " | ".join(choices)
+            # for field, choices in note_data["Choices"].items():
+            #     field_name = Create.choicify(field)
+            #     if field_name in model_fields:
+            #         note[field_name] = " | ".join(choices)
+
+            for field, choices in choice_dicts.items():
+                choice_field = Create.choicify(field) # note type is guaranteed to have both field and choice_field at this point
+
+                # todo: if import_options["choices"].lower().contains("fill")
+                # if append and note[choices_field]:
+                #    choices_filtered.update([choice.strip() for choice in note[choices_field].split("|")])
+
+                correct_choice = FillChoices._remove_alts(note_data["Fields"].get(field, ""))
+                note[choice_field] = " | ".join(choice for choice in choices if choice != correct_choice)
+
+            
             # flag fields
             for direction, dir_data in directions.items():
                 if direction not in note_data["Cards"] and dir_data["condition"] is False:
-                    field_name = Create.flagify(direction, False)
-                    if field_name in model_fields:
-                        note[field_name] = "⚑" #⚐
+                    flag_field = Create.flagify(direction, False)
+                    if flag_field in model_fields:
+                        note[flag_field] = "⚑" #⚐
                 if direction in note_data["Cards"] and dir_data["condition"] is True:
-                    field_name = Create.flagify(direction, True)
-                    if field_name in model_fields:
-                        note[field_name] = "⚑"
+                    flag_field = Create.flagify(direction, True)
+                    if flag_field in model_fields:
+                        note[flag_field] = "⚑"
             # tags
             note.add_tag(f"{note_data["Tags"]} Memrise")
 
             course_did = mw.col.decks.id(note_data["Deck"])
             mw.col.add_note(note, course_did)
-            
+
             # move cards to level subdecks
             course_deck = mw.col.decks.get(course_did)
             for card_id in note.card_ids():
@@ -616,8 +647,5 @@ def Import(*args):
             # import history
             if import_options["import::revlog"]:
                 ... #todo
-
-        #fill choices
-        ... #todo
 
     mw.deckBrowser.refresh()
