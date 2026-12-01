@@ -33,31 +33,29 @@ from . import Create
 from ...py.Editor import FillChoices
 
 from aqt.utils import tooltip
-from ...py.utils import console
+# from ...py.utils import console
 
 # # import
 # # # !merge notes (learnable id == in different directions??)
 # # # !revlog
 
-# # bugs
-# # thumb not importing when csv inside folder selected
-# # learnable id is nan in excel-edited csv (override from meta when available)
-
 # advanced options
 # # reverse Q
-# # # history and decks for non-memrise directions
-# # format img and audio choices
-# # option to not import/hide on the back Learnable ID
-
+# # # history and decks for non-memrise directions (todo)
 
 # !progress bar
 
-# heuristics
+# heuristics -> Infer
 # # todos
 # # autofill onscreen keyboard
 # # autoname NTs
 # # # concat ALL course names
 # # # # preexisting NTs
+
+
+# # bugs
+# # thumb not importing when csv inside folder selected
+# # learnable id is nan in excel-edited csv (override from meta when available)
 
 # # test
 # # # partially deleted meta (author fallback | no ava)
@@ -66,7 +64,6 @@ from ...py.utils import console
 # # # user themes
 # # # selected folders have no courses
 # # # ... todos
-# # # mw.reset()
 # # learnable id not a first extra when hidden
 
 
@@ -77,13 +74,15 @@ from ...py.utils import console
 # # coursedump crossrefs
 
 # todo:
-# # merge flag fields
+# # merge correlated flag fields
+# # remove media choices not in media
 # # autobackup
 # # QueryOp
 # # fsrs by default (+adv setting) | import difficulty
 # interface: selectable rows for batch setup (fix height)
 # media renames (+choices)
 # # restyle deck overview thumnails (name max-width)
+# # option to not import/hide on the back Learnable ID
 
 
 import_folder = os.path.normpath(os.path.expanduser("~/Downloads"))
@@ -254,10 +253,10 @@ def parseCourse(course, import_options):
                     if meta:
                         Q_Field = meta["definition"]
                         A_Field = meta["learnable"]
-                        if temp := meta["choices"]:
-                            card["Choices"][A_Field] = set(temp)
-                        if temp := meta["reverse choices"]:
-                            card["Choices"][Q_Field] = set(temp)
+                        if temp := meta.get("choices"):
+                            card["Choices"][A_Field] = temp
+                        if temp := meta.get("reverse choices"):
+                            card["Choices"][Q_Field] = temp
                 except:
                     tooltip("invalid learnable meta json")
 
@@ -303,7 +302,7 @@ def parseCourse(course, import_options):
 
     return cards, course_fields, course_directions
 
-
+# todo: move to .media
 def copyMedia(media_folder):
     rename_dict = {}
     if not media_folder:
@@ -319,6 +318,23 @@ def mediaRename(note, rename_dict):
     def renameField(field_contents):
         return field_contents
     return note
+
+
+
+def wrapMediaRef(ref):
+    # todo: move to .heuristics
+    img_extentions = (".jpg", ".gif", ".png", ".jpeg", ".webp")
+    audio_extentions = (".mp3", ".wav", ".m4a", ".ogg")
+    def is_img(ref):
+        return ref.lower().endswith(img_extentions)
+    def is_audio(ref):
+        return ref.lower().endswith(audio_extentions)
+
+    if is_img(ref):
+        return f'<img src="{ref}">'
+    if is_audio(ref):
+        return f'[sound:{ref}]'
+    return ref
 
 def notesFromCards(cards, course_deck, merge = False):
     notes = []
@@ -606,18 +622,20 @@ def Import(*args):
                 choice_field = Create.choicify(field) # note type is guaranteed to have both field and choice_field at this point
                 imported_choices = None
                 if "import" in import_options["advanced::choices"].lower():
-                    imported_choices = note_data["Choices"].get(field)
+                    imported_choices = [wrapMediaRef(choice) for choice in note_data["Choices"].get(field, [])]
 
                 choices = None
                 if "empty" not in import_options["advanced::choices"].lower() or not imported_choices:
                     choices = fill_choices
                 
                 if choices:
-                    choices.update(imported_choices or set())
+                    choices.update(imported_choices or [])
                 else:
                     choices = imported_choices
                 if not choices:
                     continue
+
+                tooltip(f"{type(imported_choices).__name__}")
 
                 correct_choice = FillChoices._remove_alts(note_data["Fields"].get(field, ""))
                 note[choice_field] = " | ".join(choice for choice in choices if choice != correct_choice)

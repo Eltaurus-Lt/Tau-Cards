@@ -29,7 +29,7 @@ from aqt.utils import tooltip
 
 from .FillChoices_dialog import FillSetup
 
-
+# todo: append alts + split image choices
 def _remove_alts(fieldContents):
     if fieldContents.find('alt') == -1:
         return fieldContents
