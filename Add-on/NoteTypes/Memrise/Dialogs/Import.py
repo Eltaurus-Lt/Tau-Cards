@@ -259,11 +259,11 @@ class MemriseImportSettings(QDialog):
         # multiple choice filling
         self.choices_drop = QComboBox()
         self.choices_drop.addItems(["Leave empty", "Import", "Fill", "Import + Fill", "Import + Fill empty"])
-        self.choices_drop.setCurrentIndex(1)
+        self.choices_drop.setCurrentIndex(4)
 
         # reverse tests
         self.reverse_drop = QComboBox()
-        self.reverse_drop.addItems(["Auto", "All", "None", "Flagged", "Exclude flagged"])
+        self.reverse_drop.addItems(["Auto flagged", "All", "Flag-enabled", "Flag-disabled", "Suspend"])
         self.reverse_drop.setCurrentIndex(0)
 
         # decks group

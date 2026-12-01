@@ -39,9 +39,13 @@ from ...py.utils import console
 # # # !merge notes (learnable id == in different directions??)
 # # # !revlog
 
+# # bugs
+# # thumb not importing when csv inside folder selected
+# # learnable id is nan in excel-edited csv (override from meta when available)
 
 # advanced options
 # # reverse Q
+# # # history and decks for non-memrise directions
 # # format img and audio choices
 # # option to not import/hide on the back Learnable ID
 
@@ -63,6 +67,7 @@ from ...py.utils import console
 # # # selected folders have no courses
 # # # ... todos
 # # # mw.reset()
+# # learnable id not a first extra when hidden
 
 
 # # license urls
@@ -569,20 +574,22 @@ def Import(*args):
         model_fields = mw.col.models.field_names(model)
 
 
-        # gather choices
-        # choice_dicts = { Field: { ...choices (str) } ]
+        # choice_dicts = { Field: { ...choices (str) } ] # sets empty if fill choices is not selected, keys always indicate all required and existing choice fields
         choice_dicts = {} # created beforehand in order to create the notes completely filled and preserve the natural order of associated cards
-        # todo: if import_options["choices"].lower().contains("fill")
-        for field in model_fields:
-            if Create.choicify(field) not in model_fields:
-                continue
-            choice_set = set()
-            for note_data in notes:
-                choice = note_data["Fields"].get(field, "")
-                choice = FillChoices._remove_alts(choice).strip()
-                if choice:
-                    choice_set.add(choice)
-            choice_dicts[field] = choice_set
+        if import_options["tests::multichoice"]:
+            for direction, dir_data in directions.items(): # skips choice fields not used by imported directions in preexisting note types
+                if dir_data["A_Field"] not in model_fields or Create.choicify(dir_data["A_Field"]) not in model_fields:
+                    continue
+                choice_set = set()
+                if "fill" in import_options["advanced::choices"].lower():
+                    # gather choices
+                    for note_data in notes:
+                        choice = note_data["Fields"].get(dir_data["A_Field"], "")
+                        choice = FillChoices._remove_alts(choice).strip()
+                        if choice:
+                            choice_set.add(choice)
+
+                choice_dicts[dir_data["A_Field"]] = choice_set
 
 
         for note_data in notes:
@@ -593,22 +600,27 @@ def Import(*args):
             for field, contents in note_data["Fields"].items():
                 if field in model_fields:
                     note[field] = contents
+
             # choice fields
-            # for field, choices in note_data["Choices"].items():
-            #     field_name = Create.choicify(field)
-            #     if field_name in model_fields:
-            #         note[field_name] = " | ".join(choices)
-
-            for field, choices in choice_dicts.items():
+            for field, fill_choices in choice_dicts.items():
                 choice_field = Create.choicify(field) # note type is guaranteed to have both field and choice_field at this point
+                imported_choices = None
+                if "import" in import_options["advanced::choices"].lower():
+                    imported_choices = note_data["Choices"].get(field)
 
-                # todo: if import_options["choices"].lower().contains("fill")
-                # if append and note[choices_field]:
-                #    choices_filtered.update([choice.strip() for choice in note[choices_field].split("|")])
+                choices = None
+                if "empty" not in import_options["advanced::choices"].lower() or not imported_choices:
+                    choices = fill_choices
+                
+                if choices:
+                    choices.update(imported_choices or set())
+                else:
+                    choices = imported_choices
+                if not choices:
+                    continue
 
                 correct_choice = FillChoices._remove_alts(note_data["Fields"].get(field, ""))
                 note[choice_field] = " | ".join(choice for choice in choices if choice != correct_choice)
-
             
             # flag fields
             for direction, dir_data in directions.items():
