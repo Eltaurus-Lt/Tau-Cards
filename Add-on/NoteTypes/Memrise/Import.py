@@ -38,8 +38,7 @@ from aqt.utils import tooltip
 # !merge notes (learnable id == in different directions??)
 # !revlog
 
-# advanced options
-# # keyboards
+# # connect advanced options (x3)
 # # reverse Q
 # # # history and decks for non-memrise directions (todo)
 
@@ -445,7 +444,7 @@ def Import(*args):
     # course_options = [...{ name (str), id (int_str), deck_tree [str], folder (str), csv path (str), Note Type (str), NT_isNew (✓), Theme (str) } ]
     # import_options = { import ::meta (✓), ::media (✓), ::revlog (✓),
     #                    tests ::audio (✓), ::typing (✓), ::multichoice (✓), ::tapping (✓), 
-    #                    advanced ::choices (str), ::reversed (str), ::subtree (✓), ::levels (str)
+    #                    advanced ::choices (str), ::reversed (str), ::subtree (✓), ::levels (str), ::keyboards (str)
     #                  }
     course_options, import_options = selectOptions(courses) or (None, None)
     if not course_options or not import_options: return

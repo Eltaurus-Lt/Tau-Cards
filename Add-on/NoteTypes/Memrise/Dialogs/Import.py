@@ -273,7 +273,10 @@ class MemriseImportSettings(QDialog):
         self.levels_drop.addItems(["Subdecks", "Tags", "Subdecks + Tags"])
         self.levels_drop.setCurrentIndex(1)
 
-
+        # languages group
+        self.keyboard_drop = QComboBox()
+        self.keyboard_drop.addItems(["Leave empty", "Autofill"])
+        self.keyboard_drop.setCurrentIndex(1)
 
 
         ## Layout
@@ -391,6 +394,18 @@ class MemriseImportSettings(QDialog):
         subdecks_layout.addLayout(subdeck_row)
 
 
+        languages_group = QGroupBox("Languages")
+        languages_layout = QVBoxLayout()
+        languages_group.setLayout(languages_layout)
+        adv_layout.addWidget(languages_group)
+
+        languages_row = QHBoxLayout()
+        languages_row.addWidget(QLabel("Keyboards"))
+        languages_row.addWidget(self.keyboard_drop)
+        languages_row.addStretch()
+        languages_layout.addLayout(languages_row)
+
+
         # Ok/Cancel + Help
         button_help = QPushButton("Help")
         button_help.clicked.connect(lambda: webbrowser.open("https://forums.ankiweb.net/t/memrise-card-template-support-thread"))
@@ -437,4 +452,5 @@ class MemriseImportSettings(QDialog):
                 "advanced::reversed": self.reverse_drop.currentText(),
                 "advanced::subtree": self.subdecks_checkbox.isChecked(),
                 "advanced::levels": self.levels_drop.currentText(),
+                "advanced::keyboards": self.keyboard_drop.currentText()
             }
