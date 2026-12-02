@@ -270,8 +270,8 @@ class MemriseImportSettings(QDialog):
         self.subdecks_checkbox = QCheckBox()
         self.subdecks_checkbox.setChecked(True)
         self.levels_drop = QComboBox()
-        self.levels_drop.addItems(["Subdecks", "Tags", "Subdecks + Tags"])
-        self.levels_drop.setCurrentIndex(1)
+        self.levels_drop.addItems(["ー", "Subdecks", "Tags", "Subdecks + Tags"])
+        self.levels_drop.setCurrentIndex(2)
 
         # languages group
         self.keyboard_drop = QComboBox()
@@ -381,14 +381,14 @@ class MemriseImportSettings(QDialog):
         adv_layout.addWidget(subdecks_group)
 
         subdeck_row = QHBoxLayout()
-        subdeck_row.addWidget(QLabel("Deck tree from folders"))
+        subdeck_row.addWidget(QLabel("Replicate folders"))
         subdeck_row.addWidget(self.subdecks_checkbox)
         # subdeck_row.addStretch()
         # subdecks_layout.addLayout(subdeck_row)
         subdeck_row.addSpacing(1 * lh)
 
         # levels_row = QHBoxLayout()
-        subdeck_row.addWidget(QLabel("Levels: "))
+        subdeck_row.addWidget(QLabel("Import levels as: "))
         subdeck_row.addWidget(self.levels_drop)
         subdeck_row.addStretch()
         subdecks_layout.addLayout(subdeck_row)

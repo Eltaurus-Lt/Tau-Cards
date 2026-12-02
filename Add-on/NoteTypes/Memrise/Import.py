@@ -28,6 +28,7 @@ from aqt.qt import QFileInfo
 from ...py.Dialogs import QBatchDialog
 from ...py.Backend import Thumbnails
 from ...py.utils import files
+
 from .Dialogs.Import import MemriseImportSettings
 from . import Create, Infer
 from ...py.Editor import FillChoices
@@ -37,8 +38,6 @@ from aqt.utils import tooltip
 
 # !merge notes (learnable id == in different directions??)
 # !revlog
-
-# # connect advanced options (x3)
 
 # # reverse Q
 # # # history and decks for non-memrise directions (todo)
@@ -61,6 +60,7 @@ from aqt.utils import tooltip
 
 # !progress bar
 # # optimize import stages (time choice wrapping)
+# # autobackup
 
 
 
@@ -76,7 +76,6 @@ from aqt.utils import tooltip
 # # merge correlated flag fields
 # # tree decks from infered topics (+images)
 # # remove media choices not in media
-# # autobackup
 # # QueryOp
 # # fsrs by default (+adv setting) | import difficulty
 # interface: selectable rows for batch setup (fix height)
@@ -395,7 +394,7 @@ def getMeta(course):
             if not os.path.isfile(full_path):
                 continue
             name, ext = os.path.splitext(file_name)
-            if ext.lower() not in {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff"}:
+            if ext.lower() not in {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff"}: # todo: use Infer is_img
                 continue
             if name.lower().startswith(prefix.lower()):
                 return full_path
@@ -441,7 +440,8 @@ def Import(*args):
     courses = selectCourses()
 
     # course_options = [...{ name (str), id (int_str), deck_tree [str], folder (str), csv path (str), Note Type (str), NT_isNew (✓), Theme (str) } ]
-    # import_options = { import ::meta (✓), ::media (✓), ::revlog (✓),
+    # import_options = { 
+    #                    import ::meta (✓), ::media (✓), ::revlog (✓),
     #                    tests ::audio (✓), ::typing (✓), ::multichoice (✓), ::tapping (✓), 
     #                    advanced ::choices (str), ::reversed (str), ::subtree (✓), ::levels (str), ::keyboards (str)
     #                  }
@@ -464,7 +464,11 @@ def Import(*args):
             course_meta = getMeta(course)
 
             # create decks with descriptions
-            full_deck_name = "::".join([*course["deck_tree"], course_meta.get("name") or course["name"]]) # todo: or course["name"]
+            full_deck_name = (
+                "::".join([*course["deck_tree"], course_meta.get("name") or course["name"]])
+                if import_options["advanced::subtree"]
+                else course_meta.get("name") or course["name"]
+            )
             did = mw.col.decks.id(full_deck_name) # creates the deck (with parents) if new
             if (deck := mw.col.decks.get(did)):
                 # import thumbnails and other course metadata
@@ -532,7 +536,7 @@ def Import(*args):
                 "back": True,
                 "math": False,
                 "static": "",
-                "random": Infer.CharSet(field),
+                "random": Infer.CharSet(field) if "fill" in import_options["advanced::keyboards"].lower() else ""
             } for field in fields]
 
             for direction, dir_data in directions.items():
@@ -600,8 +604,8 @@ def Import(*args):
                 choice_dicts[dir_data["A_Field"]] = choice_set
 
 
+        # create notes
         for note_data in notes:
-            # create notes
             note = mw.col.new_note(model)
 
             # base fields
@@ -641,31 +645,37 @@ def Import(*args):
                     if flag_field in model_fields:
                         note[flag_field] = "⚑"
             # tags
-            note.add_tag(f"{note_data["Tags"]} Memrise")
+            tag = "Memrise"
+            if "tag" in import_options["advanced::levels"].lower():
+                tag += f" {note_data["Tags"]}"
+            note.add_tag(tag)
 
             course_did = mw.col.decks.id(note_data["Deck"])
             mw.col.add_note(note, course_did)
 
             # move cards to level subdecks
             course_deck = mw.col.decks.get(course_did)
+            # todo: if not level subdecks and not revlog: continue
             for card_id in note.card_ids():
                 card = mw.col.get_card(card_id)
                 card_type = card_types[card.ord]
                 mem_card = note_data["Cards"].get(card_type["Origin"]) # todo: or reverse direction
-                if mem_card and mem_card["Level"]:
-                    level = mem_card["Level"].replace("::", "_")
-                    level_N, level_name = re.match(r'(\d+)\s*(.*)', level).groups()
-                    level_did = mw.col.decks.id(f"{note_data["Deck"]}::L{level_N}. {level_name}")
-                    if level_did is None:
-                        continue
-                    mw.col.set_deck([card_id], level_did)
-                    level_deck = mw.col.decks.get(level_did)
-                    if not level_deck["desc"] and course_deck["desc"]:
-                        level_deck["desc"] = course_deck["desc"]
-                        mw.col.decks.save(level_deck)
 
-            # import history
-            if import_options["import::revlog"]:
-                ... #todo
+                if "sub" in import_options["advanced::levels"].lower():
+                    if mem_card and mem_card.get("Level"):
+                        level = mem_card["Level"].replace("::", "_")
+                        level_N, level_name = re.match(r'(\d+)\s*(.*)', level).groups()
+                        level_did = mw.col.decks.id(f"{note_data["Deck"]}::L{level_N}. {level_name}")
+                        if level_did is None:
+                            continue
+                        mw.col.set_deck([card_id], level_did)
+                        level_deck = mw.col.decks.get(level_did)
+                        if not level_deck["desc"] and course_deck["desc"]:
+                            level_deck["desc"] = course_deck["desc"]
+                            mw.col.decks.save(level_deck)
+
+                # import history
+                if import_options["import::revlog"]:
+                    ... #todo
 
     mw.deckBrowser.refresh()
