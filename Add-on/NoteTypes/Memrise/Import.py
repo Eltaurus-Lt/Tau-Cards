@@ -43,12 +43,12 @@ from aqt.utils import tooltip
 # # reverse Q
 # # # history and decks for non-memrise directions (todo)
 
-# !progress bar
-
-# heuristics:
+# Infer:
 # # autofill onscreen keyboard
-# # autoname NTs
 # !preexisting NT directions
+
+# !progress bar
+# # optimize import phases (time choice wrapping)
 
 # # license urls
 # # check addon name when fresh-installing from aw/from folder
@@ -74,6 +74,8 @@ from aqt.utils import tooltip
 # # coursedump crossrefs
 
 # future:
+# # fast import advanced setting (no infers, no wrapping, etc)
+# # concat course names when naming NTs
 # # merge correlated flag fields
 # # tree decks from infered topics (+images)
 # # remove media choices not in media
@@ -180,7 +182,7 @@ def groupByNoteTypes(course_options):
         else:
             noteTypes[course["Note Type"]] = {
                 # assign unique names to auto
-                "name": Infer.NameNoteType(course["name"]) if (course["NT_isNew"] and course["Note Type"].startswith("(auto ") and course["Note Type"].endswith(")") ) else course["Note Type"],
+                "name": Infer.NameNoteType([course["name"]]) if (course["NT_isNew"] and course["Note Type"].startswith("(auto ") and course["Note Type"].endswith(")") ) else course["Note Type"],
                 "theme": course["Theme"],
                 "is_new": course["NT_isNew"],
                 "courses": [course]
@@ -627,8 +629,6 @@ def Import(*args):
                     choices = imported_choices
                 if not choices:
                     continue
-
-                tooltip(f"{type(imported_choices).__name__}")
 
                 correct_choice = FillChoices._remove_alts(note_data["Fields"].get(field, ""))
                 note[choice_field] = " | ".join(choice for choice in choices if choice != correct_choice)

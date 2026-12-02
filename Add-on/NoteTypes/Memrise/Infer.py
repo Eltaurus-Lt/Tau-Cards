@@ -63,22 +63,31 @@ def is_audio(ref):
 
 def _dict_infer(source, dict):
     source = source.lower()
-    for item, alias in dict.items():
-        if item in source or alias in source:
+    for item, aliases in dict.items():
+        if item in source:
             return item
+        for alias in aliases:
+            if alias in source:
+                return item
+
 
 def CourseLanguage(course_name):
-    return _dict_infer(course_name, _languages).capitalize()
+    return _dict_infer(course_name, _languages)
 
 def CourseTopic(course_name):
-    lang = CourseLanguage(course_name)
-    if lang:
-        return f"Language::{lang}"
-    return _dict_infer(course_name, _topics).capitalize()
+    # lang = CourseLanguage(course_name)
+    # if lang:
+    #     return f"Language::{lang}"
+    return _dict_infer(course_name, _topics)
 
-def NameNoteType(course_name, courses = []):
-	# todo
-    return course_name
+def NameNoteType(course_names):
+    for course_name in course_names:
+        if lang := CourseLanguage(course_name):
+            return lang.capitalize()
+    for course_name in course_names:
+        if topic := CourseTopic(course_name):
+            return topic.capitalize()
+    return " + ".join(course_names)
 
 def ExtraField(fields, exclusions = []):
     for field in fields:
