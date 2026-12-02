@@ -29,52 +29,53 @@ from ...py.Dialogs import QBatchDialog
 from ...py.Backend import Thumbnails
 from ...py.utils import files
 from .Dialogs.Import import MemriseImportSettings
-from . import Create
+from . import Create, Infer
 from ...py.Editor import FillChoices
 
 from aqt.utils import tooltip
 # from ...py.utils import console
 
-# # import
-# # # !merge notes (learnable id == in different directions??)
-# # # !revlog
+# !merge notes (learnable id == in different directions??)
+# !revlog
 
 # advanced options
+# # keyboards
 # # reverse Q
 # # # history and decks for non-memrise directions (todo)
 
 # !progress bar
 
-# heuristics -> Infer
-# # todos
+# heuristics:
 # # autofill onscreen keyboard
 # # autoname NTs
-# # # concat ALL course names
-# # # # preexisting NTs
+# !preexisting NT directions
 
+# # license urls
+# # check addon name when fresh-installing from aw/from folder
 
-# # bugs
+# bugs:
 # # thumb not importing when csv inside folder selected
 # # learnable id is nan in excel-edited csv (override from meta when available)
 
-# # test
-# # # partially deleted meta (author fallback | no ava)
-# # # missing A or Q does not create flag field
-# # # (old) courses with no headers in csv
-# # # user themes
-# # # selected folders have no courses
-# # # ... todos
-# # learnable id not a first extra when hidden
+# test:
+# # partially deleted meta (author fallback | no ava)
+# # missing A or Q does not create flag field
+# # (old) courses with no headers in csv
+# # user themes
+# # selected folders have no courses
+# # ... todos
+# # learnable id not a front extra
 
 
-# # license urls
+
+# post:
 # # coffee link
 # # # help button url
-# # check addon name when fresh-installing from aw/from folder
 # # coursedump crossrefs
 
-# todo:
+# future:
 # # merge correlated flag fields
+# # tree decks from infered topics (+images)
 # # remove media choices not in media
 # # autobackup
 # # QueryOp
@@ -178,8 +179,8 @@ def groupByNoteTypes(course_options):
             noteTypes[course["Note Type"]]["courses"].append(course)
         else:
             noteTypes[course["Note Type"]] = {
-                # assign unique names to auto (todo: move to .heuristics)
-                "name": course["name"] if (course["NT_isNew"] and course["Note Type"].startswith("(auto ") and course["Note Type"].endswith(")") ) else course["Note Type"],
+                # assign unique names to auto
+                "name": Infer.NameNoteType(course["name"]) if (course["NT_isNew"] and course["Note Type"].startswith("(auto ") and course["Note Type"].endswith(")") ) else course["Note Type"],
                 "theme": course["Theme"],
                 "is_new": course["NT_isNew"],
                 "courses": [course]
@@ -302,7 +303,7 @@ def parseCourse(course, import_options):
 
     return cards, course_fields, course_directions
 
-# todo: move to .media
+# todo: ?move to .media
 def copyMedia(media_folder):
     rename_dict = {}
     if not media_folder:
@@ -319,22 +320,14 @@ def mediaRename(note, rename_dict):
         return field_contents
     return note
 
-
-
 def wrapMediaRef(ref):
-    # todo: move to .heuristics
-    img_extentions = (".jpg", ".gif", ".png", ".jpeg", ".webp")
-    audio_extentions = (".mp3", ".wav", ".m4a", ".ogg")
-    def is_img(ref):
-        return ref.lower().endswith(img_extentions)
-    def is_audio(ref):
-        return ref.lower().endswith(audio_extentions)
-
-    if is_img(ref):
+    if Infer.is_img(ref):
         return f'<img src="{ref}">'
-    if is_audio(ref):
+    if Infer.is_audio(ref):
         return f'[sound:{ref}]'
     return ref
+
+
 
 def notesFromCards(cards, course_deck, merge = False):
     notes = []
@@ -544,7 +537,7 @@ def Import(*args):
             } for field in fields]
 
             for direction, dir_data in directions.items():
-                Extra_field = next((field for field in fields if field not in [dir_data["Q_Field"], dir_data["A_Field"], "Audio", "Image"]), "ー") #todo: move to .heuristics
+                Extra_field = Infer.ExtraField(fields, [dir_data["Q_Field"], dir_data["A_Field"]])
                 card_type_data = {
                     "direction": direction,
                     "disabling": direction if dir_data["condition"] is False else None,

@@ -20,7 +20,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-import json
 from aqt.qt import *
 from PyQt6 import QtCore, QtWidgets, QtGui
 from ....py.Dialogs import *
