@@ -43,12 +43,7 @@ from aqt.utils import tooltip
 # # reverse Q
 # # # history and decks for non-memrise directions (todo)
 
-# Infer:
-# # autofill onscreen keyboard
 # !preexisting NT directions
-
-# !progress bar
-# # optimize import phases (time choice wrapping)
 
 # # license urls
 # # check addon name when fresh-installing from aw/from folder
@@ -66,6 +61,9 @@ from aqt.utils import tooltip
 # # ... todos
 # # learnable id not a front extra
 
+# !progress bar
+# # optimize import phases (time choice wrapping)
+
 
 
 # post:
@@ -74,8 +72,9 @@ from aqt.utils import tooltip
 # # coursedump crossrefs
 
 # future:
-# # fast import advanced setting (no infers, no wrapping, etc)
-# # concat course names when naming NTs
+# # auto rtl for rtl languages | big for hanzi etc | static for german and similar scripts
+# # fast import advanced setting (no infers, no wrapping, no merging, etc)
+# # concat course names when naming NTs / keep nt=course for single-item lists
 # # merge correlated flag fields
 # # tree decks from infered topics (+images)
 # # remove media choices not in media
@@ -535,7 +534,7 @@ def Import(*args):
                 "back": True,
                 "math": False,
                 "static": "",
-                "random": "",
+                "random": Infer.CharSet(field),
             } for field in fields]
 
             for direction, dir_data in directions.items():
