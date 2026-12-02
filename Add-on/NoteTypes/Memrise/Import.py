@@ -1,5 +1,5 @@
-# This script is part of the Lt-Cards Add-on for Anki.
-# Source: github.com/Eltaurus-Lt/Anki-Card-Templates
+# This script is part of the Tau Cards Add-on for Anki.
+# Source: github.com/Eltaurus-Lt/Tau-Cards
 # 
 # Copyright © 2026 Eltaurus
 # Contact: 
@@ -39,12 +39,11 @@ from aqt.utils import tooltip
 # !revlog
 
 # # connect advanced options (x3)
+
 # # reverse Q
 # # # history and decks for non-memrise directions (todo)
-
 # !preexisting NT directions
 
-# # license urls
 # # check addon name when fresh-installing from aw/from folder
 
 # bugs:
@@ -57,11 +56,11 @@ from aqt.utils import tooltip
 # # (old) courses with no headers in csv
 # # user themes
 # # selected folders have no courses
-# # ... todos
+# # check todos
 # # learnable id not a front extra
 
 # !progress bar
-# # optimize import phases (time choice wrapping)
+# # optimize import stages (time choice wrapping)
 
 
 

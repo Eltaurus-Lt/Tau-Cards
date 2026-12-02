@@ -1,5 +1,5 @@
-# This script is part of the Lt-Cards Add-on for Anki.
-# Source: github.com/Eltaurus-Lt/Anki-Card-Templates
+# This script is part of the Tau Cards Add-on for Anki.
+# Source: github.com/Eltaurus-Lt/Tau-Cards
 # 
 # Copyright © 2026 Eltaurus
 # Contact: 
