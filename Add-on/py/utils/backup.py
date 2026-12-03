@@ -36,16 +36,19 @@ def create(name = ""):
 
     prior_backups = files.file_list(".colpkg", backup_dir)
 
-    if not mw.col.create_backup(
-        backup_folder=backup_dir,
-        force=True,
-        wait_for_completion=True,
-    ):
+    try:
+        if not mw.col.create_backup(
+            backup_folder=backup_dir,
+            force=True,
+            wait_for_completion=True,
+        ):
+            return True # no new backup created - there are no differences since the last one
+    except:
         return False # backup creation failure
 
     post_backups = files.file_list(".colpkg", backup_dir)
     if not (new_backups := [f for f in (post_backups - prior_backups) if f.startswith(_prefix)]):
-        return True # new backup not created, there were no differences since the last one
+        return True
 
     before_rename = f"{new_backups[0]}.colpkg"
     if not name:
@@ -59,18 +62,19 @@ def create(name = ""):
     return after_rename
 
 
-def collection(name, with_media = False): # do not use, corrupts collection on the second callback 
-    if not mw.col or not (backup_dir := _backup_dir()):
-        return None
+# do not use (corrupts collection on the second callback)
+# def collection(name, with_media = False):
+#     if not mw.col or not (backup_dir := _backup_dir()):
+#         return None
 
-    file_name = f"{_prefix}{name}.colpkg"
-    path =  os.path.join(backup_dir, file_name )
-    if os.path.exists(path):
-        os.remove(path)  # export_collection_package requires no protection from collisions
+#     file_name = f"{_prefix}{name}.colpkg"
+#     path =  os.path.join(backup_dir, file_name )
+#     if os.path.exists(path):
+#         os.remove(path)  # export_collection_package requires no protection from collisions
 
-    mw.col.export_collection_package(
-        out_path=path,
-        include_media=with_media,
-        legacy=False,
-    )
-    return file_name
+#     mw.col.export_collection_package(
+#         out_path=path,
+#         include_media=with_media,
+#         legacy=False,
+#     )
+#     return file_name
