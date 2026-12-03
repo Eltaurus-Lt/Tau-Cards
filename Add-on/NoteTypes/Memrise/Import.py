@@ -27,7 +27,7 @@ from aqt.qt import QFileInfo
 
 from ...py.Dialogs import QBatchDialog
 from ...py.Backend import Thumbnails
-from ...py.utils import files
+from ...py.utils import files, backup
 
 from .Dialogs.Import import MemriseImportSettings
 from . import Create, Infer
@@ -40,7 +40,7 @@ from aqt.utils import tooltip
 # !revlog
 
 # # reverse Q
-# # # history and decks for non-memrise directions (todo)
+# # # history and decks for non-memrise directions (check todo)
 # !preexisting NT directions
 
 # # check addon name when fresh-installing from aw/from folder
@@ -60,7 +60,6 @@ from aqt.utils import tooltip
 
 # !progress bar
 # # optimize import stages (time choice wrapping)
-# # autobackup
 
 
 
@@ -82,7 +81,8 @@ from aqt.utils import tooltip
 # media renames (+choices)
 # # restyle deck overview thumnails (name max-width)
 # # option to not import/hide on the back Learnable ID
-
+# # backup options: none, stock, named (config?), incremental (✓) | with media (sqlite3)
+# # confirmation for continuing on backup creation failure
 
 import_folder = os.path.normpath(os.path.expanduser("~/Downloads"))
 
@@ -450,6 +450,20 @@ def Import(*args):
     if (not import_options["tests::tapping"] and not import_options["tests::multichoice"]):
         import_options["tests::typing"] = True
 
+    bkp = backup.create("memrise-import")
+    if bkp is None:
+        tooltip("collection is unavailable")
+        return
+    elif bkp is False:
+        tooltip("backup creation failed")
+        return
+    elif bkp is True:
+        tooltip("no backup is needed")
+    else:
+        tooltip(f"{bkp} created")
+    mw.app.processEvents()
+    mw.app.processEvents() # calling twice ensures the tooltip rendering
+
     # noteType_courses = { ...noteType: { name (str), is_new (✓), theme (str), courses: [...course] } }
     noteType_courses = groupByNoteTypes(course_options)
 
@@ -646,7 +660,7 @@ def Import(*args):
                         note[flag_field] = "⚑"
             # tags
             tag = "Memrise"
-            if "tag" in import_options["advanced::levels"].lower():
+            if "tag" in import_options["advanced::levels"].lower(): # todo: move outside the loop
                 tag += f" {note_data["Tags"]}"
             note.add_tag(tag)
 
