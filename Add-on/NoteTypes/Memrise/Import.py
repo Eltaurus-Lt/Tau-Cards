@@ -27,7 +27,7 @@ from aqt.qt import QFileInfo
 
 from ...py.Dialogs import QBatchDialog
 from ...py.Backend import Thumbnails
-from ...py.utils import files, backup
+from ...py.utils import files, backup, progress
 
 from .Dialogs.Import import MemriseImportSettings
 from . import Create, Infer
@@ -48,6 +48,7 @@ from aqt.utils import tooltip
 # bugs:
 # # thumb not importing when csv inside folder selected
 # # learnable id is nan in excel-edited csv (override from meta when available)
+# # jlpt file
 
 # test:
 # # partially deleted meta (author fallback | no ava)
@@ -58,31 +59,12 @@ from aqt.utils import tooltip
 # # check todos
 # # learnable id not a front extra
 
-# !progress bar
-# # optimize import stages (time choice wrapping)
-
-
 
 # post:
 # # coffee link
 # # # help button url
 # # coursedump crossrefs
 
-# future:
-# # auto rtl for rtl languages | big for hanzi etc | static for german and similar scripts
-# # fast import advanced setting (no infers, no wrapping, no merging, etc)
-# # concat course names when naming NTs / keep nt=course for single-item lists
-# # merge correlated flag fields
-# # tree decks from infered topics (+images)
-# # remove media choices not in media
-# # QueryOp
-# # fsrs by default (+adv setting) | import difficulty
-# interface: selectable rows for batch setup (fix height)
-# media renames (+choices)
-# # restyle deck overview thumnails (name max-width)
-# # option to not import/hide on the back Learnable ID
-# # backup options: none, stock, named (config?), incremental (✓) | with media (sqlite3)
-# # confirmation for continuing on backup creation failure
 
 import_folder = os.path.normpath(os.path.expanduser("~/Downloads"))
 
@@ -172,6 +154,7 @@ def selectOptions(courses):
 
 def groupByNoteTypes(course_options):
     noteTypes = {}
+    progress.count("sorting courses", to = len(course_options))
     for course in course_options:
         if course["Note Type"] in noteTypes:
             noteTypes[course["Note Type"]]["courses"].append(course)
@@ -183,6 +166,7 @@ def groupByNoteTypes(course_options):
                 "is_new": course["NT_isNew"],
                 "courses": [course]
             }
+        progress.count()
     return noteTypes
 
 
@@ -202,7 +186,9 @@ def parseCourse(course, import_options):
     course_directions = {}
 
     with open(course["csv path"], newline="", encoding="utf-8") as csv_file:
-        for row in csv.reader(csv_file):
+        progress.count("reading csv", to = sum(1 for row in csv.reader(csv_file)))
+        csv_file.seek(0) # rewind to the start
+        for row in csv.reader(csv_file): # (sic!) do not reuse the reader
             # empty line
             if not row:
                 continue
@@ -298,6 +284,7 @@ def parseCourse(course, import_options):
                     card["Fields"][field] = row[i]
 
             cards.append(card)
+            progress.count()
 
     return cards, course_fields, course_directions
 
@@ -307,8 +294,12 @@ def copyMedia(media_folder):
     if not media_folder:
         return rename_dict
 
-    for media_file in os.listdir(media_folder):
+    file_list = os.listdir(media_folder)
+    progress.count("copying media", to = len(file_list))
+    for media_file in file_list:
         files.col_copy(os.path.join(media_folder, media_file), media_file)
+        progress.count()
+    # todo: progress.count(force = True)
     
     return rename_dict
 
@@ -329,6 +320,7 @@ def wrapMediaRef(ref):
 
 def notesFromCards(cards, course_deck, merge = False):
     notes = []
+    progress.count("merging cards", to = len(cards))
     for card in cards:
         if not merge:
             note = {
@@ -346,6 +338,8 @@ def notesFromCards(cards, course_deck, merge = False):
             notes.append(note)
         else:
             ... #todo
+
+        progress.count()
 
     return notes
 
@@ -464,8 +458,12 @@ def Import(*args):
     mw.app.processEvents()
     mw.app.processEvents() # calling twice ensures the tooltip rendering
 
+    progress.start()
+
     # noteType_courses = { ...noteType: { name (str), is_new (✓), theme (str), courses: [...course] } }
     noteType_courses = groupByNoteTypes(course_options)
+
+    progress.countGlobal("courses imported", to = len(noteType_courses))
 
     for noteType in noteType_courses.values():
         fields = []
@@ -475,6 +473,7 @@ def Import(*args):
             # cards = [...{ Fields: { field: content (str) }, Choices: {...field: [...choices (str)] }, Direction (str), Level (str), Tags (str), History {mem} } ]
             cards, course_fields, course_directions = parseCourse(course, import_options)
 
+            # todo: stage = reading meta
             course_meta = getMeta(course)
 
             # create decks with descriptions
@@ -619,6 +618,7 @@ def Import(*args):
 
 
         # create notes
+        progress.count("creating notes", to = len(notes))
         for note_data in notes:
             note = mw.col.new_note(model)
 
@@ -692,4 +692,10 @@ def Import(*args):
                 if import_options["import::revlog"]:
                     ... #todo
 
+            progress.count()
+
+        progress.countGlobal(inc = len(noteType["courses"]))
+
+    progress.stop()
     mw.deckBrowser.refresh()
+
