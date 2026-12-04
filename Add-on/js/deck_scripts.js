@@ -25,7 +25,7 @@ function extractLevelN(namestring) {
 }
 
 function stripNumbering(namestring) {
-  return namestring.replace(/^L?(\d+\.)+\s*/g, "");
+  return namestring.replace(/^L?(\d+\.)+\s+/g, "");
 }
 
 function thumbHTML(thumbFile) {

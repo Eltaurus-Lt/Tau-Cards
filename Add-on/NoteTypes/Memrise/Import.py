@@ -48,9 +48,9 @@ from aqt.utils import tooltip
 # bugs:
 # # thumb not importing when csv inside folder selected
 # # learnable id is nan in excel-edited csv (override from meta when available)
-# # jlpt file
 
 # test:
+# # want to cancel
 # # partially deleted meta (author fallback | no ava)
 # # missing A or Q does not create flag field
 # # (old) courses with no headers in csv
@@ -186,7 +186,7 @@ def parseCourse(course, import_options):
     course_directions = {}
 
     with open(course["csv path"], newline="", encoding="utf-8") as csv_file:
-        progress.count("reading csv", to = sum(1 for row in csv.reader(csv_file)))
+        progress.count("reading csv", to = sum(1 for row in csv.reader(csv_file))) # todo: replace progress with uncounted stage
         csv_file.seek(0) # rewind to the start
         for row in csv.reader(csv_file): # (sic!) do not reuse the reader
             # empty line
@@ -444,6 +444,7 @@ def Import(*args):
     if (not import_options["tests::tapping"] and not import_options["tests::multichoice"]):
         import_options["tests::typing"] = True
 
+    # todo: progress.stage(creating backup)
     bkp = backup.create("memrise-import")
     if bkp is None:
         tooltip("collection is unavailable")
@@ -463,7 +464,7 @@ def Import(*args):
     # noteType_courses = { ...noteType: { name (str), is_new (✓), theme (str), courses: [...course] } }
     noteType_courses = groupByNoteTypes(course_options)
 
-    progress.countGlobal("courses imported", to = len(noteType_courses))
+    progress.countGlobal("Courses imported", to = len(noteType_courses))
 
     for noteType in noteType_courses.values():
         fields = []
