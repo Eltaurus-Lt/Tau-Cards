@@ -36,7 +36,7 @@ from ...py.Editor import FillChoices
 from aqt.utils import tooltip
 # from ...py.utils import console
 
-# !merge notes (learnable id == in different directions??)
+# !merge notes (learnable id == in different directions? -> merge method (adv option) )
 # !revlog
 
 # # reverse Q
@@ -47,7 +47,6 @@ from aqt.utils import tooltip
 
 # bugs:
 # # thumb not importing when csv inside folder selected
-# # learnable id is nan in excel-edited csv (override from meta when available)
 
 # test:
 # # want to cancel
@@ -177,6 +176,7 @@ def parseCourse(course, import_options):
     tags_col = -1
     prog_col = -1
     meta_col = -1
+    lid_col = -1
 
     columns = []
     unnamed = 0
@@ -210,6 +210,8 @@ def parseCourse(course, import_options):
                             learn_col = i
                         elif header == "Definition":
                             def_col = i
+                        elif header == "Learnable ID":
+                            lid_col = i
                         elif header == "Learnable meta":
                             meta_col = i
                         elif header == "Progress":
@@ -221,13 +223,17 @@ def parseCourse(course, import_options):
             # cards
             Q_Field = "Definition"
             A_Field = "Learnable"
-            card = {"Fields": {}, "Choices": {}, "Level": None, "Tags": ""}
+            card = {"Fields": {}, "Choices": {}, "Level": None, "Tags": "", "Learnable ID": None}
 
-            if prog_col >= 0 and row[prog_col] and row[prog_col] != "new":
+            if prog_col >= 0 and row[prog_col] and row[prog_col] != "new" and row[prog_col] != '"new"':
                 try:
                     card["Progress"] = json.loads(row[prog_col])
+                    if isinstance(card["Progress"], dict):
+                        card["Learnable ID"] = card["Progress"].get("learnable_id")
+                    else:
+                        card["Progress"] = None
                 except:
-                    tooltip(f"{course["id"]}: invalid progress json")
+                    tooltip(f"{course["id"]}: invalid progress json") # todo: convert to logs (logs.append(f"..."))
 
             meta = False
             if meta_col >= 0 and row[meta_col]:
@@ -252,8 +258,6 @@ def parseCourse(course, import_options):
                     "A_Field": A_Field
                 }
 
-            card["History"] = {}
-
             for i in range(len(row)):
                 if columns and i < len(columns):
                     field = columns[i]
@@ -271,6 +275,10 @@ def parseCourse(course, import_options):
                 elif i == def_col:
                     if meta:
                         field = meta["definition"]
+                elif i == lid_col:
+                    if row[i].isdigit(): # protection from excel-truncated values
+                        card["Learnable ID"] = row[i]
+                    continue
                 elif i == tags_col:
                     card["Tags"] = row[i]
                     card["Level"] = row[i].split("::")[-1].replace("_", " ")
@@ -282,6 +290,12 @@ def parseCourse(course, import_options):
                     course_fields.append(field)
                 if row[i]:
                     card["Fields"][field] = row[i]
+
+            if lid_col > 0: # todo: replace with if import_options["Learnable ID"] = "as field"
+                if card["Learnable ID"]:
+                    if "Learnable ID" not in course_fields:
+                        course_fields.append("Learnable ID")
+                    card["Fields"]["Learnable ID"] = card["Learnable ID"]
 
             cards.append(card)
             progress.count()
@@ -331,7 +345,7 @@ def notesFromCards(cards, course_deck, merge = False):
                 "Cards": {
                     card["Direction"]: {
                         "Level": card.get("Level"),
-                        "History": card["History"]
+                        "Progress": card.get("Progress")
                     }
                 }
             }
@@ -471,7 +485,7 @@ def Import(*args):
         notes = []
         directions = {}
         for course in noteType["courses"]:
-            # cards = [...{ Fields: { field: content (str) }, Choices: {...field: [...choices (str)] }, Direction (str), Level (str), Tags (str), History {mem} } ]
+            # cards = [...{ Fields: { field: content (str) }, Choices: {...field: [...choices (str)] }, Direction (str), Level (str), Tags (str), Progress {mem}, Learnable ID (intstr) } ]
             cards, course_fields, course_directions = parseCourse(course, import_options)
 
             # todo: stage = reading meta
@@ -509,7 +523,7 @@ def Import(*args):
 
             rename_dict = copyMedia(course_meta.get("media folder")) if import_options["import::media"] else {}
 
-            # notes = [...{ Deck (str), Fields: { ...field: content (str) }, Cards: { ...Direction: { Level (str), History {mem} } }, Choices: {...field: [...choices (str)] }, Tags (str) } ]
+            # notes = [...{ Deck (str), Fields: { ...field: content (str) }, Cards: { ...Direction: { Level (str), Progress {mem} } }, Choices: {...field: [...choices (str)] }, Tags (str) } ]
             card_notes = notesFromCards(cards, full_deck_name)
 
             notes += [mediaRename(note, rename_dict) for note in card_notes]
